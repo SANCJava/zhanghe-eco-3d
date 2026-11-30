@@ -8,7 +8,10 @@
 
 ## 在线预览
 
-> 部署后把链接填在这里，例如 `https://<你的用户名>.github.io/<仓库名>/`
+👉 **https://sancjava.github.io/zhanghe-eco-3d/**
+
+> 由 GitHub Pages 托管，推送 `main` 分支后自动更新。首次部署需等待 1～2 分钟；
+> 若暂时打不开，可在仓库 **Actions** 页查看 Pages 的构建进度。
 
 <!-- 界面截图（部署后补上）
 ![界面预览](docs/preview.png)
