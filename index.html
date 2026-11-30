@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>漳河流域生态三维可视化平台</title>
+  <style>
+    /* ================= 1. 两套主题的颜色变量 ================= */
+    /* 浅色（默认）：米白背景 + 生态绿 */
+    :root {
+      --bg: #f5f3ec;        /* 页面背景 */
+      --panel: #ffffff;     /* 面板背景 */
+      --text: #333333;      /* 主文字 */
+      --text2: #808680;     /* 次要文字 */
+      --line: #ddd8cc;      /* 边框线 */
+      --main: #2b6b48;      /* 主色：生态绿 */
+      --light: #e6f0e8;     /* 主色浅底，鼠标移上去用 */
+    }
+
+    /* 深色：勾选左上角那个看不见的复选框时，覆盖上面的变量 */
+    #dark:checked ~ .app {
+      --bg: #181c22;
+      --panel: #1f242c;
+      --text: #e3e7ec;
+      --text2: #8b95a1;
+      --line: #2c333d;
+      --main: #36b97b;
+      --light: #24332b;
+    }
+
+    /* ================= 2. 基础设置 ================= */
+    /* 所有元素的宽高都包含 padding 和 border，算尺寸更省事 */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;   /* 页面本身不滚动 */
+    }
+
+    /* 用来切换主题的复选框，藏起来但有 label 可以点它 */
+    #dark {
+      display: none;
+    }
+
+    /* ================= 3. 整体：上下三段 ================= */
+    .app {
+      display: flex;            /* 竖向排列 */
+      flex-direction: column;
+      height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* ================= 4. 顶部导航栏 ================= */
+    .navbar {
+      display: flex;                    /* 横向排列 */
+      justify-content: space-between;   /* 左右两组分开 */
+      align-items: center;
+      height: 56px;
+      padding: 0 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* 左侧：图标 + 项目名 */
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      line-height: 28px;
+      text-align: center;
+      border-radius: 6px;
+      background: var(--main);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    /* 右侧：两个按钮 */
+    .buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      color: var(--main);
+      border-color: var(--main);
+    }
+
+    /* “重置视图”用主色描边，和另一个按钮区分开 */
+    .btn-main {
+      color: var(--main);
+      border-color: var(--main);
+    }
+
+    /* ================= 5. 中间三栏 ================= */
+    .layout {
+      flex: 1;              /* 吃掉导航和状态栏之外的高度 */
+      display: flex;        /* 横向排列：左 / 中 / 右 */
+      overflow: hidden;
+    }
+
+    /* ----- 5.1 左侧图层控制 ----- */
+    .sidebar {
+      width: 260px;         /* 固定宽度 */
+      flex-shrink: 0;       /* 别被中间的图挤窄 */
+      padding: 12px;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      overflow-y: auto;     /* 内容多了就在面板里滚动 */
+    }
+
+    .sidebar h2,
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .tip {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--text2);
+    }
+
+    /* 图层列表 */
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .list li {
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+
+    .list li:hover {
+      background: var(--light);
+    }
+
+    .list label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .list input {
+      margin: 0;                  /* 去掉浏览器自带的边距 */
+      accent-color: var(--main);  /* 勾选框颜色跟着主题走 */
+    }
+
+    /* ----- 5.2 中间地图容器 ----- */
+    .map {
+      flex: 1;              /* 占满左右两栏之间的剩余宽度 */
+      margin: 12px;
+      border: 1px dashed var(--main);
+      border-radius: 8px;
+      background: var(--panel);
+      /* 用 flex 把里面的提示文字居中 */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text2);
+      font-size: 13px;
+    }
+
+    .map p {
+      margin: 0;
+    }
+
+    /* ----- 5.3 右侧信息面板 ----- */
+    .panel {
+      width: 300px;         /* 固定宽度 */
+      flex-shrink: 0;
+      padding: 12px;
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      overflow-y: auto;
+    }
+
+    /* 空状态：撑满面板并居中 */
+    .empty {
+      height: 70vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      color: var(--text2);
+      font-size: 13px;
+    }
+
+    .empty .icon {
+      font-size: 26px;
+      color: var(--main);
+    }
+
+    /* ================= 6. 底部状态栏 ================= */
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      height: 28px;
+      padding: 0 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--text2);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* 经纬度高程推到右边： auto = 自动占满左边的空隙 */
+    .status .coords {
+      margin-left: auto;
+      display: flex;
+      gap: 18px;
+    }
+
+    .status .coords b {
+      color: var(--text);
+      font-weight: normal;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 主题开关：真正干活的复选框，被下面的 label 点击 -->
+  <input type="checkbox" id="dark">
+
+  <div class="app">
+
+    <!-- ========== 顶部导航栏 ========== -->
+    <header class="navbar">
+      <div class="logo">
+        <span class="logo-mark">漳</span>
+        <h1 style="font-size:15px; margin:0;">漳河流域生态三维可视化平台</h1>
+      </div>
+
+      <div class="buttons">
+        <!-- label 点击后等于点击上面那个复选框，于是主题变量被切换 -->
+        <label for="dark" class="btn">切换深色 / 浅色主题</label>
+        <button class="btn btn-main">重置视图</button>
+      </div>
+    </header>
+
+    <!-- ========== 中间三栏 ========== -->
+    <div class="layout">
+
+      <!-- 左：图层控制 -->
+      <aside class="sidebar">
+        <h2>图层控制</h2>
+        <p class="tip">勾选控制图层显示</p>
+
+        <ul class="list">
+          <li><label><input type="checkbox" checked> 漳河流域边界</label></li>
+          <li><label><input type="checkbox" checked> 水系</label></li>
+          <li><label><input type="checkbox"> 土地利用</label></li>
+          <li><label><input type="checkbox"> NDVI 植被覆盖</label></li>
+          <li><label><input type="checkbox"> 水质监测站点</label></li>
+          <li><label><input type="checkbox"> 生态保护红线</label></li>
+        </ul>
+      </aside>
+
+      <!-- 中：地图容器（以后放 Cesium） -->
+      <div class="map">
+        <p>地图容器（Cesium 三维地球占位）</p>
+        <p>后续在这里挂载 Viewer</p>
+      </div>
+
+      <!-- 右：信息详情 -->
+      <aside class="panel">
+        <h2>生态属性信息</h2>
+
+        <div class="empty">
+          <p class="icon">⌖</p>
+          <p>点击地图要素查看生态属性信息</p>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- ========== 底部状态栏 ========== -->
+    <footer class="status">
+      <span>就绪</span>
+      <span>坐标系：WGS84</span>
+
+      <div class="coords">
+        <span>经度：<b>xxx°</b></span>
+        <span>纬度：<b>xxx°</b></span>
+        <span>高程：<b>xxx m</b></span>
+      </div>
+    </footer>
+
+  </div>
+</body>
+</html>
